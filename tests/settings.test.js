@@ -1,0 +1,77 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  DEFAULT_SETTINGS,
+  buildShareLink,
+  cleanTeam,
+  loadSettings,
+  parseHash,
+  saveSettings,
+} from '../public/js/settings.js';
+
+/** A stand-in for the browser's localStorage. */
+function fakeStorage(initial = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => data.set(k, String(v)),
+  };
+}
+
+test('cleanTeam keeps digits and falls back to 5687', () => {
+  assert.equal(cleanTeam('frc 125'), '125');
+  assert.equal(cleanTeam(''), '5687');
+  assert.equal(cleanTeam(undefined), '5687');
+});
+
+test('settings default to team 5687 and automatic event', () => {
+  const settings = loadSettings(fakeStorage());
+  assert.deepEqual(settings, { ...DEFAULT_SETTINGS });
+  assert.equal(settings.team, '5687');
+  assert.equal(settings.eventKey, 'auto');
+});
+
+test('settings survive a save and load', () => {
+  const storage = fakeStorage();
+  saveSettings({ ...DEFAULT_SETTINGS, apiKey: 'abc', view: 'foes' }, storage);
+  const settings = loadSettings(storage);
+  assert.equal(settings.apiKey, 'abc');
+  assert.equal(settings.view, 'foes');
+});
+
+test('corrupt saved settings fall back to defaults', () => {
+  const storage = fakeStorage({ 'friends-and-foes.settings': '{not json' });
+  assert.deepEqual(loadSettings(storage), { ...DEFAULT_SETTINGS });
+});
+
+test('parseHash reads the key, team and event from a link', () => {
+  assert.deepEqual(parseHash('#key=abc123&team=125&event=2027MEPIN'), {
+    apiKey: 'abc123',
+    team: '125',
+    eventKey: '2027mepin',
+  });
+});
+
+test('parseHash ignores an empty or malformed link', () => {
+  assert.deepEqual(parseHash(''), {});
+  assert.deepEqual(parseHash('#'), {});
+  assert.deepEqual(parseHash('#event=<script>'), {});
+});
+
+test('buildShareLink round-trips through parseHash', () => {
+  const settings = { ...DEFAULT_SETTINGS, apiKey: 'a b+c', team: '125', eventKey: '2027mepin' };
+  const link = buildShareLink('https://example.test/app/', settings);
+  assert.ok(link.startsWith('https://example.test/app/#'));
+  assert.deepEqual(parseHash(new URL(link).hash), {
+    apiKey: 'a b+c',
+    team: '125',
+    eventKey: '2027mepin',
+  });
+});
+
+test('buildShareLink leaves out defaults', () => {
+  const link = buildShareLink('https://example.test/', { ...DEFAULT_SETTINGS, apiKey: 'abc' });
+  assert.equal(link, 'https://example.test/#key=abc');
+  assert.equal(buildShareLink('https://example.test/', { ...DEFAULT_SETTINGS }), 'https://example.test/');
+});

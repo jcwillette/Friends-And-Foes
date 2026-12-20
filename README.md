@@ -1,3 +1,117 @@
 # Friends and foes
 
-Tells FRC scouts which robots to watch in the current match.
+A web page for FRC scouts. During qualification matches it looks up which match
+is running, reads team 5687's schedule, and tells two scouts which robot to
+watch:
+
+- **Friends scout:** a team in this match that will be on 5687's alliance later.
+- **Foes scout:** a team in this match that will play against 5687 later.
+
+It runs entirely in the browser of a phone or laptop. There is no server to
+maintain and nothing to install.
+
+## How it decides
+
+Match data comes from [The Blue Alliance](https://www.thebluealliance.com/)
+(TBA) through its [read API](https://www.thebluealliance.com/apidocs/v3).
+
+1. **Which match is running.** TBA has no "now playing" signal. It posts each
+   result a few minutes after the match ends. The page therefore treats the
+   match right after the latest posted result as the current one, and checks
+   for new results every 30 seconds.
+2. **Who to watch.** For each of the other teams in that match, the page finds
+   the next match where the team is with 5687 (a friend) or against 5687 (a
+   foe).
+3. **Who comes first.** Each scout gets one robot. A team that does not play
+   again before it meets 5687 is a "last look" and goes first. After that, the
+   team that meets 5687 soonest goes first.
+4. **No doubling up.** If the same team tops both lists, one scout takes their
+   next candidate, unless there is no other candidate.
+
+The page also lists the picks for the next six matches and 5687's full
+schedule. Previous and Next step through matches by hand, which is useful when
+results are slow to post.
+
+## Set up
+
+### 1. Get a Blue Alliance API key (once, free)
+
+1. Sign in at <https://www.thebluealliance.com/account>.
+2. Under "Read API Keys", add a key and copy it.
+
+The key only allows reading public match data.
+
+### 2. Publish the page (once)
+
+1. In this repository on GitHub, open **Settings > Pages**.
+2. Under **Source**, choose **GitHub Actions**.
+3. Merge a change into `main`, or run the **Deploy** workflow from the
+   **Actions** tab.
+
+The page is then served at `https://jcwillette.github.io/Friends-And-Foes/`.
+
+### 3. Set up each scout's device
+
+1. Open the page, paste the API key into **Settings** and save.
+2. In **Settings**, press **Copy scout link** and send the link to the other
+   scouts. Opening it sets up their device in one step.
+
+The scout link contains the API key, so share it only within the team. The key
+is stored on each device and is not part of this repository.
+
+## At an event
+
+- Leave **Event** on "Automatic". The page shows the event 5687 is attending
+  today, otherwise the next one.
+- Each scout can press **Friends** or **Foes** to see only their own robot.
+- The coloured tag (for example `RED 2`) is the alliance colour and driver
+  station of the robot in the current match.
+- If the venue internet drops, the page keeps showing the last schedule it
+  loaded and says so at the top. Use Previous and Next to keep up by hand.
+
+To practise before an event, choose a past event in **Settings** and step
+through its matches.
+
+## Limits
+
+- "Now" can lag the field by a few minutes, because it depends on when TBA
+  posts results.
+- Only qualification matches are covered.
+- The page does not know which robots your scouts have already watched.
+
+## Development
+
+Requires [Node.js](https://nodejs.org/) 20 or newer. There are no packages to
+install.
+
+```bash
+npm start
+```
+
+```bash
+npm test
+```
+
+`npm start` serves the page at <http://localhost:8000>. `npm test` runs the
+unit tests.
+
+| Path | Purpose |
+|---|---|
+| `public/index.html`, `public/css/` | The page and its styling |
+| `public/js/schedule.js` | Decides the current match and who to watch |
+| `public/js/events.js` | Chooses which event to show |
+| `public/js/tba.js` | Fetches data from The Blue Alliance |
+| `public/js/settings.js` | Saved settings and the scout link |
+| `public/js/app.js` | Draws the screen and refreshes the data |
+| `tests/` | Unit tests for the logic above |
+| `.github/workflows/` | Runs tests on pull requests; publishes `main` |
+
+To use the page for another team, change the team number in **Settings**, or
+change `DEFAULT_TEAM` in `public/js/settings.js`.
+
+### Contributing
+
+1. Create a branch from `main`.
+2. Make the change and run `npm test`.
+3. Open a pull request. The tests run automatically, and merging to `main`
+   publishes the page.
