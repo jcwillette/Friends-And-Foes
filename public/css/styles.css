@@ -1,6 +1,8 @@
 :root {
-  /* Outliers (FRC 5687) palette: gold sampled from the team logo, on black. */
+  /* Outliers (FRC 5687) palette: gold sampled from the team logo, on the
+     dark red the team website uses for its header (hsl(359, 65%, 35%)). */
   --gold: #FFC80E;
+  --maroon: #931F21;
   --gold-soft: #FFF4CC;
   --ink: #111111;
   --red: #D0202A;
@@ -61,7 +63,7 @@ a {
 
 /* Header: black band with the gold Outliers logo */
 .band {
-  background: var(--ink);
+  background: var(--maroon);
   border-bottom: 4px solid var(--gold);
 }
 
@@ -155,8 +157,8 @@ h1 {
 }
 
 .btn[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--maroon);
+  border-color: var(--maroon);
   color: var(--gold);
 }
 
@@ -203,9 +205,9 @@ h1 {
 
 /* Our own match */
 .callout {
-  background: var(--ink);
+  background: var(--maroon);
   border-left: 6px solid var(--gold);
-  color: var(--line-soft);
+  color: var(--white);
   margin-top: 16px;
   padding: 12px 16px;
 }
