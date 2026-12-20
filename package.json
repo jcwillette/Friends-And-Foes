@@ -1,0 +1,14 @@
+{
+  "name": "friends-and-foes",
+  "version": "1.0.0",
+  "description": "Tells FRC scouts which robots to watch in the current match: future alliance partners and future opponents.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
