@@ -31,9 +31,11 @@
       <footer class="footer">
         <p>
           Match data from
-          <a href="https://www.thebluealliance.com/" target="_blank" rel="noopener">The Blue Alliance</a>.
-          It posts results a few minutes after each match, so "now" means the first
-          match without a posted result.
+          <a href="https://frc-events.firstinspires.org/" target="_blank" rel="noopener">FIRST</a>,
+          with
+          <a href="https://www.thebluealliance.com/" target="_blank" rel="noopener">The Blue Alliance</a>
+          as the backup. Results are posted shortly after each match, so "now" means the
+          first match without a posted result.
         </p>
       </footer>
     </div>
@@ -42,16 +44,34 @@
       <form method="dialog" id="settings-form">
         <h2 id="settings-title">Settings</h2>
 
-        <label for="api-key">The Blue Alliance API key</label>
-        <input id="api-key" name="apiKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+        <label for="first-username">FIRST API username</label>
+        <input id="first-username" name="firstUsername" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+
+        <label for="first-key">FIRST API key</label>
+        <input id="first-key" name="firstKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p class="hint" id="first-hint">
+          The main data source. Free: request a username and key at
+          <a href="https://frc-events.firstinspires.org/services/API" target="_blank" rel="noopener">frc-events.firstinspires.org/services/API</a>.
+          They are saved on this device only.
+        </p>
+        <p class="hint" id="first-built-in" hidden>
+          A FIRST username and key are built into this page, so you can leave these empty. A pair
+          entered here is used on this device instead.
+        </p>
+
+        <label for="api-key">The Blue Alliance API key (backup)</label>
+        <input id="api-key" name="apiKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
         <p class="hint" id="api-key-hint">
-          Free. Sign in at
+          Used when FIRST cannot be reached. Free: sign in at
           <a href="https://www.thebluealliance.com/account" target="_blank" rel="noopener">thebluealliance.com/account</a>,
           add a key under "Read API Keys" and paste it here. It is saved on this device only.
         </p>
         <p class="hint" id="api-key-built-in" hidden>
           A key is built into this page, so you can leave this empty. A key entered here is used
           on this device instead.
+        </p>
+        <p class="hint form-problem" id="source-problem" role="alert" hidden>
+          Enter a FIRST username and key, or a Blue Alliance key.
         </p>
 
         <label for="team">Team number</label>
@@ -71,7 +91,7 @@
         <div class="share">
           <h3>Set up another scout</h3>
           <p class="hint" id="share-hint-key">
-            This link carries your API key, so it works on their phone straight away.
+            This link carries your sign-in details, so it works on their phone straight away.
             Share it only with your team.
           </p>
           <button type="button" class="btn" id="copy-link">Copy scout link</button>

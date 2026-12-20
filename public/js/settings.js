@@ -5,9 +5,11 @@ export const DEFAULT_TEAM = '5687';
 const STORAGE_KEY = 'friends-and-foes.settings';
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  apiKey: '',
+  firstUsername: '', // FIRST API sign-in (main data source)
+  firstKey: '',
+  apiKey: '', // The Blue Alliance key (backup data source)
   team: DEFAULT_TEAM,
-  eventKey: 'auto', // 'auto', 'demo' (made-up event) or a TBA event key such as '2027mepin'
+  eventKey: 'auto', // 'auto', 'demo' (made-up event) or an event key such as '2027mepin'
   view: 'both', // 'both' | 'friends' | 'foes'
 });
 
@@ -19,6 +21,22 @@ export function cleanTeam(value) {
 /** The key to use: one saved on this device wins, otherwise the one built into the page. */
 export function effectiveApiKey(settings, builtInKey = '') {
   return settings?.apiKey?.trim() || String(builtInKey ?? '').trim();
+}
+
+/**
+ * FIRST sign-in to use, as { username, key }, or null if there is none.
+ * A username and key saved on this device win over the pair built into the page.
+ */
+export function effectiveFirst(settings, builtInUsername = '', builtInKey = '') {
+  const pairs = [
+    [settings?.firstUsername, settings?.firstKey],
+    [builtInUsername, builtInKey],
+  ];
+  for (const pair of pairs) {
+    const [username, key] = pair.map((v) => String(v ?? '').trim());
+    if (username && key) return { username, key };
+  }
+  return null;
 }
 
 export function loadSettings(storage = globalThis.localStorage) {
@@ -39,12 +57,15 @@ export function saveSettings(settings, storage = globalThis.localStorage) {
 }
 
 /**
- * Read settings handed over in the link, e.g. "#key=abc&team=5687&event=2027mepin".
+ * Read settings handed over in the link, e.g. "#user=me&fkey=abc&key=def&team=5687&event=2027mepin".
  * They sit after the "#", which browsers never send to the web server.
  */
 export function parseHash(hash) {
   const params = new URLSearchParams(String(hash ?? '').replace(/^#/, ''));
   const out = {};
+  const firstUsername = params.get('user')?.trim();
+  const firstKey = params.get('fkey')?.trim();
+  if (firstUsername && firstKey) Object.assign(out, { firstUsername, firstKey });
   const key = params.get('key')?.trim();
   if (key) out.apiKey = key;
   if (params.get('team')) out.team = cleanTeam(params.get('team'));
@@ -56,6 +77,10 @@ export function parseHash(hash) {
 /** A link that sets up another scout's device in one tap. */
 export function buildShareLink(baseUrl, settings) {
   const params = new URLSearchParams();
+  if (settings.firstUsername && settings.firstKey) {
+    params.set('user', settings.firstUsername);
+    params.set('fkey', settings.firstKey);
+  }
   if (settings.apiKey) params.set('key', settings.apiKey);
   if (settings.team !== DEFAULT_TEAM) params.set('team', settings.team);
   if (settings.eventKey !== 'auto') params.set('event', settings.eventKey);

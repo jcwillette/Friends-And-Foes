@@ -12,11 +12,15 @@ maintain and nothing to install.
 
 ## How it decides
 
-Match data comes from [The Blue Alliance](https://www.thebluealliance.com/)
-(TBA) through its [read API](https://www.thebluealliance.com/apidocs/v3).
+Match data comes from FIRST's official
+[FRC Events API](https://frc-api-docs.firstinspires.org/). If FIRST cannot be
+reached or rejects the sign-in, the page asks
+[The Blue Alliance](https://www.thebluealliance.com/) (TBA) instead, through its
+[read API](https://www.thebluealliance.com/apidocs/v3). The line at the top of
+the page says which source the schedule on screen came from.
 
-1. **Which match is running.** TBA has no "now playing" signal. It posts each
-   result a few minutes after the match ends. The page therefore treats the
+1. **Which match is running.** Neither source has a "now playing" signal. Each
+   posts a result shortly after the match ends. The page therefore treats the
    match right after the latest posted result as the current one, and checks
    for new results every 30 seconds.
 2. **Who to watch.** For each of the other teams in that match, the page finds
@@ -34,12 +38,16 @@ results are slow to post.
 
 ## Set up
 
-### 1. Get a Blue Alliance API key (once, free)
+### 1. Get the sign-in details (once, free)
 
-1. Sign in at <https://www.thebluealliance.com/account>.
-2. Under "Read API Keys", add a key and copy it.
+- **FIRST (main source).** Request a username and key at
+  <https://frc-events.firstinspires.org/services/API>. FIRST emails them.
+- **The Blue Alliance (backup).** Sign in at
+  <https://www.thebluealliance.com/account>, add a key under "Read API Keys"
+  and copy it.
 
-The key only allows reading public match data.
+Both only allow reading public match data. The page works with either one
+alone; with both, FIRST is used and TBA steps in when FIRST fails.
 
 ### 2. Publish the page (once)
 
@@ -50,22 +58,29 @@ The key only allows reading public match data.
 
 The page is then served at `https://jcwillette.github.io/Friends-And-Foes/`.
 
-### 3. Build the key into the page (once)
+### 3. Build the sign-in details into the page (once)
 
 1. In this repository on GitHub, open **Settings > Secrets and variables >
    Actions**.
-2. Press **New repository secret**, name it `TBA_API_KEY`, paste the key and
-   save.
+2. Press **New repository secret** and add each of these:
+
+   | Secret | Value |
+   |---|---|
+   | `FIRST_API_USERNAME` | The FIRST username |
+   | `FIRST_API_KEY` | The FIRST key (authorization token) |
+   | `TBA_API_KEY` | The Blue Alliance key |
+
 3. Run the **Deploy** workflow from the **Actions** tab.
 
-Every device that opens the page then works without pasting a key. The key is
-not stored in this repository, but it is part of the published page, so anyone
-who inspects the page can read it. It only allows reading public match data,
-and it can be replaced at any time by changing the secret and deploying again.
+Every device that opens the page then works without pasting anything. The
+details are not stored in this repository, but they are part of the published
+page, so anyone who inspects the page can read them. They only allow reading
+public match data, and they can be replaced at any time by changing the secrets
+and deploying again.
 
-Without the secret, each device asks for the key in **Settings** instead, and
-**Copy scout link** makes a link that carries it to other scouts. A key entered
-in **Settings** is used on that device in place of the built-in one.
+Without the secrets, each device asks for the details in **Settings** instead,
+and **Copy scout link** makes a link that carries them to other scouts. Details
+entered in **Settings** are used on that device in place of the built-in ones.
 
 ## At an event
 
@@ -87,9 +102,14 @@ to the page address selects it too.
 
 ## Limits
 
-- "Now" can lag the field by a few minutes, because it depends on when TBA
-  posts results.
+- "Now" can lag the field by a few minutes, because it depends on when
+  results are posted.
 - Only qualification matches are covered.
+- FIRST gives match times as the clock time at the venue. The page converts
+  them using the event's time zone for the zones FRC events are commonly held
+  in; for any other zone it assumes the device is in the venue's time zone.
+- The fallback to TBA assumes both sources use the same event code (for example
+  `MEPIN` and `2027mepin`), which holds for nearly all events.
 - The page does not know which robots your scouts have already watched.
 
 ## Development
@@ -105,15 +125,23 @@ npm start
 npm test
 ```
 
+```bash
+FIRST_API_USERNAME=... FIRST_API_KEY=... npm run check:first
+```
+
 `npm start` serves the page at <http://localhost:8000>. `npm test` runs the
-unit tests.
+unit tests. `npm run check:first` makes real requests to FIRST to confirm a
+username and key work; pull requests run it with the repository secrets.
 
 | Path | Purpose |
 |---|---|
 | `public/index.html`, `public/css/` | The page and its styling |
 | `public/js/schedule.js` | Decides the current match and who to watch |
 | `public/js/events.js` | Chooses which event to show |
+| `public/js/first.js` | Fetches data from FIRST and converts it to TBA's shape |
 | `public/js/tba.js` | Fetches data from The Blue Alliance |
+| `public/js/source.js` | Tries FIRST, then falls back to The Blue Alliance |
+| `scripts/check-first.js` | Live check of a FIRST username and key |
 | `public/js/settings.js` | Saved settings and the scout link |
 | `public/js/app.js` | Draws the screen and refreshes the data |
 | `tests/` | Unit tests for the logic above |

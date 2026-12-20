@@ -35,19 +35,31 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      # Builds the API key into the published page, so nobody has to paste it.
-      # The key comes from the repository secret TBA_API_KEY and is not stored
-      # in the repository. With no secret, the page asks for a key in Settings.
-      - name: Build in the API key
+      # Builds the sign-in details into the published page, so nobody has to
+      # paste them. They come from the repository secrets FIRST_API_USERNAME,
+      # FIRST_API_KEY (main source) and TBA_API_KEY (backup) and are not stored
+      # in the repository. With no secrets, the page asks for them in Settings.
+      - name: Build in the sign-in details
         env:
+          FIRST_API_USERNAME: ${{ secrets.FIRST_API_USERNAME }}
+          FIRST_API_KEY: ${{ secrets.FIRST_API_KEY }}
           TBA_API_KEY: ${{ secrets.TBA_API_KEY }}
         run: |
           node -e '
-            const key = (process.env.TBA_API_KEY ?? "").trim();
-            if (!key) console.log("::warning::No TBA_API_KEY secret is set. The page will ask for a key.");
+            const read = (name) => (process.env[name] ?? "").trim();
+            const firstUsername = read("FIRST_API_USERNAME");
+            const firstKey = read("FIRST_API_KEY");
+            const tbaKey = read("TBA_API_KEY");
+            if (!firstUsername || !firstKey) console.log("::warning::FIRST_API_USERNAME or FIRST_API_KEY is not set. The page will use The Blue Alliance only.");
+            if (!tbaKey) console.log("::warning::No TBA_API_KEY secret is set. The page has no backup data source.");
             require("fs").writeFileSync(
               "public/js/config.js",
-              `export const BUILT_IN_API_KEY = ${JSON.stringify(key)};\n`,
+              [
+                `export const BUILT_IN_FIRST_USERNAME = ${JSON.stringify(firstUsername)};`,
+                `export const BUILT_IN_FIRST_KEY = ${JSON.stringify(firstKey)};`,
+                `export const BUILT_IN_API_KEY = ${JSON.stringify(tbaKey)};`,
+                "",
+              ].join("\n"),
             );
           '
       - uses: actions/configure-pages@v6

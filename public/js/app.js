@@ -14,18 +14,21 @@ import {
   teamNumber,
   watchList,
 } from './schedule.js';
-import { BUILT_IN_API_KEY } from './config.js';
+import { BUILT_IN_API_KEY, BUILT_IN_FIRST_KEY, BUILT_IN_FIRST_USERNAME } from './config.js';
+import * as first from './first.js';
+import { SOURCE_NAMES, askWithBackup } from './source.js';
 import {
   buildShareLink,
   cleanTeam,
   effectiveApiKey,
+  effectiveFirst,
   loadSettings,
   parseHash,
   saveSettings,
 } from './settings.js';
-import { fetchEventMatches, fetchEventTeams, fetchTeamEvents } from './tba.js';
+import * as tba from './tba.js';
 
-const POLL_MS = 30_000; // TBA caches answers for about a minute, so faster gains nothing.
+const POLL_MS = 30_000; // Kind to both data sources; TBA caches answers for about a minute anyway.
 const COMING_UP_COUNT = 6;
 const CACHE_KEY = 'friends-and-foes.cache';
 
@@ -38,6 +41,8 @@ const state = {
   nicknamesFor: null, // event key the nicknames belong to
   updatedAt: null, // when the schedule was last fetched
   error: null, // message from the last failed fetch
+  source: null, // 'first' or 'tba': where the schedule on screen came from
+  firstError: null, // why FIRST was passed over when the backup answered
   selected: null, // match index chosen by hand; null = follow the live match
   loading: false,
 };
@@ -62,8 +67,24 @@ function el(tag, attrs = {}, ...children) {
 
 // ---------- formatting ----------
 
-/** The key in use: one saved on this device, otherwise the one built into the page. */
+/** The sign-in details in use: saved on this device, otherwise built into the page. */
 const apiKey = () => effectiveApiKey(state.settings, BUILT_IN_API_KEY);
+const firstSignIn = () =>
+  effectiveFirst(state.settings, BUILT_IN_FIRST_USERNAME, BUILT_IN_FIRST_KEY);
+const hasSource = () => Boolean(firstSignIn() || apiKey());
+const builtInFirst = Boolean(effectiveFirst(null, BUILT_IN_FIRST_USERNAME, BUILT_IN_FIRST_KEY));
+
+/** Ask FIRST, falling back to The Blue Alliance. */
+const ask = (askFirst, askTba) =>
+  askWithBackup({ first: firstSignIn(), tbaKey: apiKey(), askFirst, askTba });
+
+/** Events over several years; fails only if every year fails. */
+async function eventsForYears(years, fetchYear) {
+  const results = await Promise.allSettled(years.map(fetchYear));
+  const loaded = results.filter((r) => r.status === 'fulfilled');
+  if (!loaded.length) throw results[0].reason;
+  return loaded.flatMap((r) => r.value);
+}
 const ourKey = () => teamKey(state.settings.team);
 const ourNumber = () => state.settings.team;
 const sideName = (side) => (side === 'red' ? 'Red' : 'Blue');
@@ -142,19 +163,18 @@ function chooseEvent() {
 
 async function loadEvents() {
   const { team } = state.settings;
-  const key = apiKey();
   const year = new Date().getFullYear();
   const years = [year - 1, year, year + 1];
-  const results = await Promise.allSettled(
-    years.map((y) => fetchTeamEvents(teamKey(team), y, key)),
-  );
-  const loaded = results.filter((r) => r.status === 'fulfilled');
 
-  if (loaded.length) {
-    state.events = sortEvents(loaded.flatMap((r) => r.value));
+  try {
+    const { value } = await ask(
+      (signIn) => eventsForYears(years, (y) => first.fetchTeamEvents(team, y, signIn)),
+      (key) => eventsForYears(years, (y) => tba.fetchTeamEvents(teamKey(team), y, key)),
+    );
+    state.events = sortEvents(value);
     state.error = null;
-  } else {
-    state.error = results[0].reason.message;
+  } catch (error) {
+    state.error = error.message;
     const cache = readCache();
     if (cache?.team === team && Array.isArray(cache.events)) state.events = cache.events;
   }
@@ -179,17 +199,21 @@ async function refresh() {
     loadDemo();
     return;
   }
-  if (!event || !apiKey()) {
+  if (!event || !hasSource()) {
     render();
     return;
   }
   const token = loadToken;
-  const key = apiKey();
 
   try {
-    const matches = await fetchEventMatches(event.key, key);
+    const answer = await ask(
+      (signIn) => first.fetchEventMatches(event.key, signIn, event.timezone),
+      (key) => tba.fetchEventMatches(event.key, key),
+    );
     if (token !== loadToken) return; // settings changed while we waited
-    state.quals = normalizeQuals(matches);
+    state.quals = normalizeQuals(answer.value);
+    state.source = answer.source;
+    state.firstError = answer.firstError;
     state.updatedAt = new Date();
     state.error = null;
   } catch (error) {
@@ -209,7 +233,10 @@ async function refresh() {
   // Team nicknames are a nicety; fetch once per event and carry on without them.
   if (state.nicknamesFor !== event.key && !state.error) {
     try {
-      const teams = await fetchEventTeams(event.key, key);
+      const { value: teams } = await ask(
+        (signIn) => first.fetchEventTeams(event.key, signIn),
+        (key) => tba.fetchEventTeams(event.key, key),
+      );
       if (token !== loadToken) return;
       state.nicknames = Object.fromEntries(teams.map((t) => [t.key, t.nickname ?? '']));
       state.nicknamesFor = event.key;
@@ -235,10 +262,12 @@ async function loadAll({ quiet = false } = {}) {
     state.updatedAt = null;
     state.selected = null;
     state.error = null;
+    state.source = null;
+    state.firstError = null;
     render();
   }
 
-  if (apiKey()) {
+  if (hasSource()) {
     await loadEvents();
     if (token !== loadToken) return;
     fillEventSelect();
@@ -276,7 +305,9 @@ function renderStatus() {
       : '';
     status.textContent = `${state.error}${saved}`;
   } else if (state.updatedAt) {
-    status.textContent = `Updated ${clock(state.updatedAt, true)} · checks every ${POLL_MS / 1000} s`;
+    const from = state.source ? ` · from ${SOURCE_NAMES[state.source]}` : '';
+    const backup = state.firstError ? ` (backup in use. ${state.firstError})` : '';
+    status.textContent = `Updated ${clock(state.updatedAt, true)}${from}${backup} · checks every ${POLL_MS / 1000} s`;
   } else {
     status.textContent = '';
   }
@@ -589,17 +620,17 @@ function ourScheduleSection(viewIndex) {
 }
 
 function mainContent() {
-  if (!apiKey()) {
+  if (!hasSource()) {
     return [
       notice(
         'One-time setup',
-        el('p', {}, 'This page reads the match schedule from The Blue Alliance, which needs a free API key.'),
+        el('p', {}, 'This page reads the match schedule from FIRST, which needs a free username and key.'),
         el('button', { type: 'button', class: 'btn btn-primary', onclick: openSettings }, 'Open settings'),
       ),
     ];
   }
   if (state.loading && !state.quals.length) {
-    return [notice('Loading', el('p', {}, 'Fetching the schedule from The Blue Alliance.'))];
+    return [notice('Loading', el('p', {}, 'Fetching the schedule.'))];
   }
   if (state.error && !state.quals.length) {
     return [
@@ -615,7 +646,7 @@ function mainContent() {
     return [
       notice(
         'No events found',
-        el('p', {}, `The Blue Alliance lists no events for team ${ourNumber()}. Check the team number in Settings.`),
+        el('p', {}, `No events are listed for team ${ourNumber()}. Check the team number in Settings.`),
         el('button', { type: 'button', class: 'btn btn-primary', onclick: openSettings }, 'Open settings'),
       ),
     ];
@@ -624,7 +655,7 @@ function mainContent() {
     return [
       notice(
         'Schedule not posted yet',
-        el('p', {}, `The Blue Alliance has no qualification schedule for ${state.event.name} yet. This page checks again every ${POLL_MS / 1000} seconds.`),
+        el('p', {}, `There is no qualification schedule for ${state.event.name} yet. This page checks again every ${POLL_MS / 1000} seconds.`),
         el('p', {}, 'To practise, choose a past event in Settings.'),
       ),
     ];
@@ -661,7 +692,7 @@ function render() {
   // Redraw the main area only when something changed, so a button the user is
   // about to press does not get replaced under their finger.
   const signature = JSON.stringify([
-    apiKey() ? 1 : 0,
+    hasSource() ? 1 : 0,
     state.settings.team,
     state.settings.view,
     state.event?.key,
@@ -697,12 +728,19 @@ function fillEventSelect() {
 }
 
 function openSettings() {
+  $('first-username').value = state.settings.firstUsername;
+  $('first-key').value = state.settings.firstKey;
+  for (const id of ['first-username', 'first-key']) {
+    $(id).placeholder = builtInFirst ? 'Built in. Leave empty.' : '';
+  }
+  $('first-hint').hidden = builtInFirst;
+  $('first-built-in').hidden = !builtInFirst;
   $('api-key').value = state.settings.apiKey;
-  $('api-key').required = !BUILT_IN_API_KEY;
   $('api-key').placeholder = BUILT_IN_API_KEY ? 'Built in. Leave empty.' : '';
   $('api-key-hint').hidden = Boolean(BUILT_IN_API_KEY);
   $('api-key-built-in').hidden = !BUILT_IN_API_KEY;
-  $('share-hint-key').hidden = Boolean(BUILT_IN_API_KEY);
+  $('source-problem').hidden = true;
+  $('share-hint-key').hidden = builtInFirst || Boolean(BUILT_IN_API_KEY);
   $('team').value = state.settings.team;
   fillEventSelect();
   $('share-link').hidden = true;
@@ -711,12 +749,29 @@ function openSettings() {
   if (!dialog.open) dialog.showModal();
 }
 
-function onSettingsSubmit() {
+/** The sign-in fields as typed in the dialog. */
+const typedSignIn = () => ({
+  firstUsername: $('first-username').value.trim(),
+  firstKey: $('first-key').value.trim(),
+  apiKey: $('api-key').value.trim(),
+});
+
+function onSettingsSubmit(event) {
   const team = cleanTeam($('team').value);
   const teamChanged = team !== state.settings.team;
+  const draft = { ...state.settings, ...typedSignIn() };
+  const usable =
+    effectiveFirst(draft, BUILT_IN_FIRST_USERNAME, BUILT_IN_FIRST_KEY) ||
+    effectiveApiKey(draft, BUILT_IN_API_KEY);
+  if (!usable) {
+    // Keep the dialog open: without a data source the page can show nothing.
+    event.preventDefault();
+    $('source-problem').hidden = false;
+    $('first-username').focus();
+    return;
+  }
   state.settings = {
-    ...state.settings,
-    apiKey: $('api-key').value.trim(),
+    ...draft,
     team,
     // Another team's event list is not loaded yet, so start it on automatic.
     eventKey: teamChanged ? 'auto' : $('event').value,
@@ -728,7 +783,7 @@ function onSettingsSubmit() {
 async function copyShareLink() {
   const draft = {
     ...state.settings,
-    apiKey: $('api-key').value.trim(),
+    ...typedSignIn(),
     team: cleanTeam($('team').value),
     eventKey: $('event').value,
   };
@@ -762,7 +817,7 @@ function start() {
   $('copy-link').addEventListener('click', copyShareLink);
 
   const refreshIfVisible = () => {
-    if (document.hidden || state.loading || !apiKey()) return;
+    if (document.hidden || state.loading || !hasSource()) return;
     // If the event list never arrived (no signal at start-up), start over.
     if (state.events.length) refresh();
     else loadAll({ quiet: true });
@@ -771,7 +826,7 @@ function start() {
   document.addEventListener('visibilitychange', refreshIfVisible);
   window.addEventListener('online', refreshIfVisible);
 
-  if (apiKey()) loadAll();
+  if (hasSource()) loadAll();
   else {
     render();
     openSettings();
