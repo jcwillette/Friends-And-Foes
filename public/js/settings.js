@@ -7,13 +7,18 @@ const STORAGE_KEY = 'friends-and-foes.settings';
 export const DEFAULT_SETTINGS = Object.freeze({
   apiKey: '',
   team: DEFAULT_TEAM,
-  eventKey: 'auto', // 'auto' or a TBA event key such as '2027mepin'
+  eventKey: 'auto', // 'auto', 'demo' (made-up event) or a TBA event key such as '2027mepin'
   view: 'both', // 'both' | 'friends' | 'foes'
 });
 
 export function cleanTeam(value) {
   const digits = String(value ?? '').replace(/\D/g, '');
   return digits || DEFAULT_TEAM;
+}
+
+/** The key to use: one saved on this device wins, otherwise the one built into the page. */
+export function effectiveApiKey(settings, builtInKey = '') {
+  return settings?.apiKey?.trim() || String(builtInKey ?? '').trim();
 }
 
 export function loadSettings(storage = globalThis.localStorage) {
@@ -44,7 +49,7 @@ export function parseHash(hash) {
   if (key) out.apiKey = key;
   if (params.get('team')) out.team = cleanTeam(params.get('team'));
   const event = params.get('event')?.trim().toLowerCase();
-  if (event && /^(auto|\d{4}[a-z0-9]+)$/.test(event)) out.eventKey = event;
+  if (event && /^(auto|demo|\d{4}[a-z0-9]+)$/.test(event)) out.eventKey = event;
   return out;
 }
 

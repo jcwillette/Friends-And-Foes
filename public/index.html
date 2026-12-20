@@ -43,10 +43,14 @@
 
         <label for="api-key">The Blue Alliance API key</label>
         <input id="api-key" name="apiKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-        <p class="hint">
+        <p class="hint" id="api-key-hint">
           Free. Sign in at
           <a href="https://www.thebluealliance.com/account" target="_blank" rel="noopener">thebluealliance.com/account</a>,
           add a key under "Read API Keys" and paste it here. It is saved on this device only.
+        </p>
+        <p class="hint" id="api-key-built-in" hidden>
+          A key is built into this page, so you can leave this empty. A key entered here is used
+          on this device instead.
         </p>
 
         <label for="team">Team number</label>
@@ -56,7 +60,7 @@
         <select id="event" name="eventKey">
           <option value="auto">Automatic (current or next event)</option>
         </select>
-        <p class="hint">Pick a past event to practise with real schedules.</p>
+        <p class="hint">Pick a past event to practise with real schedules, or the demo event to see a match day in progress.</p>
 
         <div class="dialog-actions">
           <button type="submit" class="btn btn-primary" value="save">Save</button>
@@ -65,7 +69,7 @@
 
         <div class="share">
           <h3>Set up another scout</h3>
-          <p class="hint">
+          <p class="hint" id="share-hint-key">
             This link carries your API key, so it works on their phone straight away.
             Share it only with your team.
           </p>
