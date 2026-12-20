@@ -1,18 +1,35 @@
 :root {
-  /* Outliers (FRC 5687) palette: gold sampled from the team logo, on the
-     dark red the team website uses for its header (hsl(359, 65%, 35%)). */
-  --gold: #FFC80E;
+  /* Outliers (FRC 5687) brand: gold sampled from the team logo, on the dark
+     red the team website uses for its header (hsl(359, 65%, 35%)). */
   --maroon: #931F21;
-  --gold-soft: #FFF4CC;
-  --ink: #111111;
-  --red: #D0202A;
-  --blue: #1F5FBF;
-  --line: #CFCFCF;
-  --line-soft: #E6E6E6;
-  --wash: #F5F5F3;
-  --mid: #6B6B6B;
-  --slate: #4A4A4A;
+  --gold: #FFC80E;
+  --gold-soft: #FFF3C4;
+  --gold-ink: #4A3900; /* text on gold: a dark shade of the gold, not black */
+
+  /* Neutrals: one warm family, so they sit with the red and gold. */
+  --ink: #211C18;
+  --muted: #675E57;
+  --faint: #B3ABA4;
+  --wash: #F6F3EE;
   --white: #FFFFFF;
+  --edge: rgb(33 28 24 / 0.12);
+  --edge-strong: rgb(33 28 24 / 0.24);
+  --hover: rgb(33 28 24 / 0.06);
+
+  /* Alliance colours, used only for the alliance chips. */
+  --red: #C8262E;
+  --blue: #2460C4;
+
+  /* Type: five sizes plus the one display number. */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+
+  --radius-control: 6px;
+  --radius-surface: 10px;
+
   --font: Lato, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -27,8 +44,8 @@ body {
   background: var(--white);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: var(--text-md);
+  line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -39,51 +56,67 @@ p {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
 a {
-  color: var(--ink);
-  text-decoration-color: var(--gold);
-  text-decoration-thickness: 2px;
+  color: inherit;
+  text-decoration-color: var(--edge-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 .page {
-  max-width: 960px;
   margin: 0 auto;
-  padding: 12px 16px 40px;
+  max-width: 960px;
+  padding: 16px 16px 48px;
 }
 
-/* Small capital labels */
-.kicker {
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 0.18em;
+/* Small capital labels: one style for every label on the page */
+.kicker,
+.others-title,
+.section h2,
+th {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
   text-transform: uppercase;
 }
 
-/* Header: black band with the gold Outliers logo */
+/* Header: dark red band with the gold Outliers logo */
 .band {
   background: var(--maroon);
   border-bottom: 4px solid var(--gold);
+  color: var(--white);
 }
 
 .masthead {
   align-items: center;
-  display: flex;
-  gap: 14px;
+  column-gap: 16px;
+  display: grid;
+  grid-template-areas:
+    "logo text button"
+    "logo event button";
+  grid-template-columns: auto 1fr auto;
   margin: 0 auto;
   max-width: 960px;
-  padding: 12px 16px;
+  padding: 16px;
 }
 
 .logo {
-  flex: none;
-  height: 84px;
-  width: 84px;
+  grid-area: logo;
+  height: 80px;
+  width: 80px;
 }
 
 .masthead-text {
-  flex: 1;
+  align-self: end;
+  grid-area: text;
   min-width: 0;
 }
 
@@ -91,26 +124,28 @@ a {
   color: var(--white);
 }
 
+/* The title follows the logo's wordmark: light, wide capitals in gold */
 h1 {
   color: var(--gold);
-  font-size: 28px;
+  font-size: var(--text-xl);
   font-weight: 400;
   letter-spacing: 0.14em;
   line-height: 1.15;
-  margin-top: 2px;
   text-transform: uppercase;
 }
 
 .event-line {
-  color: var(--white);
-  font-weight: bold;
+  align-self: start;
+  font-size: var(--text-sm);
+  grid-area: event;
   margin-top: 4px;
 }
 
 .masthead .btn {
   background: transparent;
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: rgb(255 255 255 / 0.5);
+  color: var(--white);
+  grid-area: button;
 }
 
 .band :focus-visible {
@@ -118,48 +153,63 @@ h1 {
 }
 
 .status {
-  color: var(--slate);
-  font-size: 14px;
-  min-height: 20px;
-  margin-top: 6px;
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  min-height: 34px;
   padding-bottom: 12px;
-  border-bottom: 1.5px solid var(--line);
 }
 
 .status.is-problem {
-  color: var(--ink);
-  font-weight: bold;
+  color: var(--maroon);
+  font-weight: 700;
 }
 
-/* Buttons */
+/* Buttons: label height is half the button's; sides get twice the padding */
 .btn {
   appearance: none;
   background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 4px;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-control);
   color: var(--ink);
   cursor: pointer;
   font: inherit;
-  font-weight: bold;
+  font-weight: 700;
+  line-height: 1.4;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: 10px 20px;
 }
 
 .btn:disabled {
-  color: var(--line);
+  border-color: var(--edge);
+  color: var(--faint);
   cursor: default;
 }
 
+/* The one filled button in a view */
 .btn-primary {
   background: var(--gold);
   border-color: var(--gold);
-  color: var(--ink);
+  color: var(--gold-ink);
 }
 
-.btn[aria-pressed="true"] {
-  background: var(--maroon);
-  border-color: var(--maroon);
-  color: var(--gold);
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):not(.btn-primary):not([aria-pressed="true"]):hover {
+    background: var(--hover);
+  }
+
+  .masthead .btn:hover {
+    background: rgb(255 255 255 / 0.12) !important;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(0.95);
+  }
+
+  .link-btn:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 :focus-visible {
@@ -169,11 +219,11 @@ h1 {
 
 /* Which match */
 .matchbar {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
+  display: flex;
   gap: 12px;
-  margin-top: 20px;
+  justify-content: space-between;
+  margin-top: 24px;
 }
 
 .matchbar-title {
@@ -182,20 +232,22 @@ h1 {
 }
 
 .matchbar h2 {
-  color: var(--ink);
-  font-size: 30px;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 
 .matchbar .of {
-  color: var(--mid);
-  font-size: 18px;
-  font-weight: normal;
+  color: var(--muted);
+  font-size: var(--text-md);
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .meta {
-  color: var(--slate);
-  font-size: 15px;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .live-row {
@@ -203,58 +255,72 @@ h1 {
   text-align: center;
 }
 
-/* Our own match */
+/* Our own match: a gold tint, the same signal as the current schedule row */
 .callout {
-  background: var(--maroon);
-  border-left: 6px solid var(--gold);
-  color: var(--white);
+  background: var(--gold-soft);
+  border-radius: var(--radius-surface);
+  color: var(--gold-ink);
   margin-top: 16px;
   padding: 12px 16px;
 }
 
 .callout strong {
-  color: var(--gold);
+  font-weight: 700;
 }
 
 /* Messages */
 .notice {
   background: var(--wash);
-  border-top: 4px solid var(--gold);
-  margin-top: 20px;
-  padding: 20px;
+  border-radius: var(--radius-surface);
+  margin-top: 24px;
+  padding: 24px;
 }
 
 .notice h2 {
-  color: var(--ink);
-  font-size: 24px;
+  font-size: var(--text-lg);
+  line-height: 1.3;
 }
 
 .notice p {
   margin-top: 8px;
+  max-width: 65ch;
 }
 
 .notice .btn {
   margin-top: 16px;
 }
 
-/* View switch */
+/* View switch: one segmented control */
 .views {
   display: flex;
   margin-top: 16px;
 }
 
 .views .btn {
+  border-radius: 0;
   flex: 1;
+  font-weight: 400;
   padding-left: 8px;
   padding-right: 8px;
 }
 
-.views .btn {
-  border-radius: 0;
+.views .btn:first-child {
+  border-radius: var(--radius-control) 0 0 var(--radius-control);
+}
+
+.views .btn:last-child {
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
 .views .btn + .btn {
   border-left-width: 0;
+}
+
+.btn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+  font-weight: 700;
 }
 
 /* Scout cards */
@@ -273,45 +339,56 @@ h1 {
 
 .card {
   background: var(--wash);
-  border-top: 4px solid var(--gold);
-  padding: 20px;
+  border-radius: var(--radius-surface);
+  padding: 24px;
+}
+
+.card .kicker {
+  color: var(--ink);
 }
 
 .card-sub {
-  color: var(--slate);
-  font-size: 15px;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
+/* The one thing a scout must read from the stands */
 .pick-number {
-  color: var(--ink);
   font-size: clamp(72px, 22vw, 120px);
-  font-weight: bold;
-  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.022em;
   line-height: 1;
+  margin-left: -0.04em; /* optical: pulls the digit's side bearing onto the text edge */
   margin-top: 12px;
 }
 
 .pick-name {
-  font-size: 20px;
-  font-weight: bold;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1.3;
   margin-top: 4px;
 }
 
 .pick-where {
   align-items: center;
+  color: var(--muted);
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  font-size: var(--text-sm);
+  gap: 8px;
   margin-top: 12px;
 }
 
 .chip {
+  border-radius: 4px;
   color: var(--white);
   display: inline-block;
-  font-size: 15px;
-  font-weight: bold;
-  letter-spacing: 0.12em;
-  padding: 3px 12px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  padding: 2px 10px;
   text-transform: uppercase;
 }
 
@@ -328,64 +405,51 @@ h1 {
 }
 
 .pick-flag {
-  color: var(--ink);
-  font-weight: bold;
+  font-weight: 700;
 }
 
 .pick-none {
-  color: var(--ink);
-  font-size: 28px;
-  font-weight: bold;
+  font-size: var(--text-xl);
+  font-weight: 700;
   line-height: 1.2;
   margin-top: 12px;
 }
 
 .others {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
   margin-top: 16px;
   padding-top: 12px;
 }
 
-.others-title {
-  color: var(--mid);
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 .others ul {
   list-style: none;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   padding: 0;
 }
 
 .others li {
-  font-size: 15px;
-  padding: 3px 0;
+  font-size: var(--text-sm);
+  padding: 2px 0;
 }
 
 .others b {
-  color: var(--ink);
-  font-size: 17px;
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Tables */
 .section {
-  margin-top: 32px;
+  margin-top: 48px;
 }
 
 .section h2 {
-  border-bottom: 1px solid var(--line);
   color: var(--ink);
-  font-size: 13px;
-  letter-spacing: 0.14em;
-  padding-bottom: 4px;
-  text-transform: uppercase;
+  margin-bottom: 8px;
 }
 
 .section .hint {
-  margin-top: 6px;
+  margin-top: 8px;
+  max-width: 65ch;
 }
 
 .table-wrap {
@@ -394,23 +458,21 @@ h1 {
 
 table {
   border-collapse: collapse;
-  font-size: 16px;
+  font-variant-numeric: tabular-nums;
   width: 100%;
 }
 
 th,
 td {
-  border-bottom: 1px solid var(--line-soft);
-  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--edge);
+  padding: 8px 12px 8px 0;
   text-align: left;
   vertical-align: top;
 }
 
 th {
-  color: var(--mid);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  border-bottom-color: var(--edge-strong);
+  border-top: 1px solid var(--edge-strong);
 }
 
 tr.is-current td {
@@ -418,68 +480,84 @@ tr.is-current td {
 }
 
 tr.is-current td:first-child {
-  border-left: 4px solid var(--gold);
-  padding-left: 8px;
+  box-shadow: inset 4px 0 0 var(--gold);
+  padding-left: 12px;
 }
 
 .link-btn {
   appearance: none;
   background: none;
   border: 0;
-  color: var(--ink);
+  color: inherit;
   cursor: pointer;
   font: inherit;
-  font-weight: bold;
+  font-weight: 700;
   padding: 0;
+  position: relative;
   text-decoration: underline;
-  text-decoration-color: var(--gold);
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--edge-strong);
+  text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
+/* Grows the tap area of the small match links to 44px without moving them */
+.link-btn::after {
+  content: "";
+  inset: -10px -12px;
+  position: absolute;
+}
+
 .tag {
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: bold;
+  font-size: var(--text-xs);
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .muted {
-  color: var(--mid);
+  color: var(--muted);
 }
 
 .hint {
-  color: var(--slate);
-  font-size: 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 /* Phones */
 @media (max-width: 599px) {
-  h1 {
-    font-size: 20px;
-    letter-spacing: 0.1em;
+  .masthead {
+    column-gap: 12px;
+    grid-template-areas:
+      "logo text button"
+      "event event event";
+    padding: 12px 16px;
   }
 
   .logo {
-    height: 60px;
-    width: 60px;
+    height: 56px;
+    width: 56px;
   }
 
-  .masthead {
-    gap: 10px;
+  .masthead-text {
+    align-self: center;
+  }
+
+  h1 {
+    font-size: var(--text-md);
+    font-weight: 700;
+    letter-spacing: 0.12em;
   }
 
   .event-line {
-    font-size: 14px;
+    margin-top: 8px;
   }
 
   .masthead .btn {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
   }
 
   .matchbar h2 {
-    font-size: 24px;
+    font-size: var(--text-lg);
   }
 
   .matchbar .btn {
@@ -487,8 +565,8 @@ tr.is-current td:first-child {
     padding-right: 12px;
   }
 
-  table {
-    font-size: 15px;
+  .card {
+    padding: 16px;
   }
 
   .matchbar .of,
@@ -500,18 +578,25 @@ tr.is-current td:first-child {
 
 /* Footer */
 .footer {
-  border-top: 1px solid var(--line);
-  color: var(--slate);
-  font-size: 14px;
-  margin-top: 40px;
+  border-top: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin-top: 48px;
   padding-top: 12px;
+}
+
+.footer p {
+  max-width: 65ch;
 }
 
 /* Settings dialog */
 dialog {
   border: 0;
-  border-top: 6px solid var(--gold);
-  border-radius: 0;
+  border-radius: var(--radius-surface);
+  box-shadow:
+    0 0 0 1px rgb(33 28 24 / 0.06),
+    0 2px 4px rgb(33 28 24 / 0.06),
+    0 12px 28px -6px rgb(33 28 24 / 0.16);
   color: var(--ink);
   max-height: calc(100vh - 32px);
   max-width: 480px;
@@ -521,36 +606,37 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgba(17, 17, 17, 0.6);
+  background: rgb(33 28 24 / 0.6);
 }
 
 dialog h2 {
-  color: var(--ink);
-  font-size: 26px;
+  font-size: var(--text-lg);
+  line-height: 1.3;
 }
 
 dialog h3 {
-  color: var(--ink);
-  font-size: 17px;
+  font-size: var(--text-md);
+  line-height: 1.3;
 }
 
 dialog label {
-  color: var(--ink);
   display: block;
-  font-weight: bold;
+  font-size: var(--text-sm);
+  font-weight: 700;
   margin-top: 16px;
 }
 
 dialog input,
 dialog select {
   background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 0;
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--radius-control);
   color: var(--ink);
   font: inherit;
+  line-height: 1.4;
   margin-top: 4px;
   min-height: 44px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   width: 100%;
 }
 
@@ -561,15 +647,15 @@ dialog .hint {
 .dialog-actions {
   display: flex;
   gap: 12px;
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 .share {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--edge);
   margin-top: 24px;
   padding-top: 16px;
 }
 
 .share .btn {
-  margin-top: 10px;
+  margin-top: 12px;
 }
