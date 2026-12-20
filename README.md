@@ -32,6 +32,11 @@ the page says which source the schedule on screen came from.
 4. **No doubling up.** If the same team tops both lists, one scout takes their
    next candidate, unless there is no other candidate.
 
+Beside each robot to watch, the page shows the team's **xP**, its rating from
+[match13](https://www.match13.com/): the rating itself, the team's place among
+the teams at the event, and the autonomous and teleop parts. See
+[Team ratings](#4-team-ratings-from-match13-optional) below.
+
 The page also lists the picks for the next six matches and 5687's full
 schedule. Previous and Next step through matches by hand, which is useful when
 results are slow to post.
@@ -82,6 +87,28 @@ Without the secrets, each device asks for the details in **Settings** instead,
 and **Copy scout link** makes a link that carries them to other scouts. Details
 entered in **Settings** are used on that device in place of the built-in ones.
 
+### 4. Team ratings from match13 (optional)
+
+1. Sign in at <https://www.match13.com/> and create an API key on the account
+   page.
+2. Add it as the repository secret `MATCH13_API_KEY`, in the same place as the
+   secrets above.
+3. Run the **Deploy** workflow from the **Actions** tab.
+
+match13's API cannot be called from a web page (see its
+[API docs](https://www.match13.com/docs/api)), so the **Deploy** workflow
+fetches the ratings instead and publishes them as small files beside the page
+(`data/xp/<event>.json`). The workflow runs on every change to `main` and about
+every 30 minutes, so ratings on the page can be up to about half an hour old.
+The footer of the page shows when they were last refreshed.
+
+Unlike the sign-in details in step 3, this key is **not** part of the published
+page. Only the ratings are.
+
+Ratings are fetched for the events of the default team (`DEFAULT_TEAM`) last
+season, this season and next. Without the secret, or for any other event, the
+page simply shows no ratings.
+
 ## At an event
 
 - Leave **Event** on "Automatic". The page shows the event 5687 is attending
@@ -111,6 +138,8 @@ to the page address selects it too.
 - The fallback to TBA assumes both sources use the same event code (for example
   `MEPIN` and `2027mepin`), which holds for nearly all events.
 - The page does not know which robots your scouts have already watched.
+- match13 ratings are refreshed about every 30 minutes, not after every match,
+  and only for the default team's events.
 
 ## Development
 
@@ -129,9 +158,15 @@ npm test
 FIRST_API_USERNAME=... FIRST_API_KEY=... npm run check:first
 ```
 
+```bash
+MATCH13_API_KEY=... npm run fetch:xp
+```
+
 `npm start` serves the page at <http://localhost:8000>. `npm test` runs the
 unit tests. `npm run check:first` makes real requests to FIRST to confirm a
 username and key work; pull requests run it with the repository secrets.
+`npm run fetch:xp` fetches the match13 ratings into `public/data/xp/` (not
+committed), so they show up under `npm start`; pull requests run it too.
 
 | Path | Purpose |
 |---|---|
@@ -142,6 +177,8 @@ username and key work; pull requests run it with the repository secrets.
 | `public/js/tba.js` | Fetches data from The Blue Alliance |
 | `public/js/source.js` | Tries FIRST, then falls back to The Blue Alliance |
 | `scripts/check-first.js` | Live check of a FIRST username and key |
+| `public/js/xp.js` | Reads the published match13 ratings |
+| `scripts/fetch-xp.js` | Fetches the ratings from match13 when the page is published |
 | `public/js/settings.js` | Saved settings and the scout link |
 | `public/js/app.js` | Draws the screen and refreshes the data |
 | `tests/` | Unit tests for the logic above |

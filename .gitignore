@@ -1,3 +1,6 @@
 node_modules/
 *.log
 .DS_Store
+
+# match13 team ratings, fetched when the page is published (npm run fetch:xp)
+public/data/

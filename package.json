@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node scripts/serve.js",
     "test": "node --test",
-    "check:first": "node scripts/check-first.js"
+    "check:first": "node scripts/check-first.js",
+    "fetch:xp": "node scripts/fetch-xp.js"
   },
   "engines": {
     "node": ">=20"

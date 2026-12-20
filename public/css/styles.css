@@ -381,6 +381,19 @@ h1 {
   margin-top: 4px;
 }
 
+/* match13 rating: one bold value, its details in the muted small style.
+   Inline, so the two sizes share a baseline and wrap as one sentence. */
+.pick-xp {
+  margin-top: 12px;
+}
+
+.pick-xp-value {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
 .pick-where {
   align-items: center;
   color: var(--muted);
