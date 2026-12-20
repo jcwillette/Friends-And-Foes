@@ -50,14 +50,22 @@ The key only allows reading public match data.
 
 The page is then served at `https://jcwillette.github.io/Friends-And-Foes/`.
 
-### 3. Set up each scout's device
+### 3. Build the key into the page (once)
 
-1. Open the page, paste the API key into **Settings** and save.
-2. In **Settings**, press **Copy scout link** and send the link to the other
-   scouts. Opening it sets up their device in one step.
+1. In this repository on GitHub, open **Settings > Secrets and variables >
+   Actions**.
+2. Press **New repository secret**, name it `TBA_API_KEY`, paste the key and
+   save.
+3. Run the **Deploy** workflow from the **Actions** tab.
 
-The scout link contains the API key, so share it only within the team. The key
-is stored on each device and is not part of this repository.
+Every device that opens the page then works without pasting a key. The key is
+not stored in this repository, but it is part of the published page, so anyone
+who inspects the page can read it. It only allows reading public match data,
+and it can be replaced at any time by changing the secret and deploying again.
+
+Without the secret, each device asks for the key in **Settings** instead, and
+**Copy scout link** makes a link that carries it to other scouts. A key entered
+in **Settings** is used on that device in place of the built-in one.
 
 ## At an event
 

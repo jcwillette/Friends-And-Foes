@@ -14,7 +14,15 @@ import {
   teamNumber,
   watchList,
 } from './schedule.js';
-import { buildShareLink, cleanTeam, loadSettings, parseHash, saveSettings } from './settings.js';
+import { BUILT_IN_API_KEY } from './config.js';
+import {
+  buildShareLink,
+  cleanTeam,
+  effectiveApiKey,
+  loadSettings,
+  parseHash,
+  saveSettings,
+} from './settings.js';
 import { fetchEventMatches, fetchEventTeams, fetchTeamEvents } from './tba.js';
 
 const POLL_MS = 30_000; // TBA caches answers for about a minute, so faster gains nothing.
@@ -54,6 +62,8 @@ function el(tag, attrs = {}, ...children) {
 
 // ---------- formatting ----------
 
+/** The key in use: one saved on this device, otherwise the one built into the page. */
+const apiKey = () => effectiveApiKey(state.settings, BUILT_IN_API_KEY);
 const ourKey = () => teamKey(state.settings.team);
 const ourNumber = () => state.settings.team;
 const sideName = (side) => (side === 'red' ? 'Red' : 'Blue');
@@ -131,11 +141,12 @@ function chooseEvent() {
 }
 
 async function loadEvents() {
-  const { apiKey, team } = state.settings;
+  const { team } = state.settings;
+  const key = apiKey();
   const year = new Date().getFullYear();
   const years = [year - 1, year, year + 1];
   const results = await Promise.allSettled(
-    years.map((y) => fetchTeamEvents(teamKey(team), y, apiKey)),
+    years.map((y) => fetchTeamEvents(teamKey(team), y, key)),
   );
   const loaded = results.filter((r) => r.status === 'fulfilled');
 
@@ -168,15 +179,15 @@ async function refresh() {
     loadDemo();
     return;
   }
-  if (!event || !state.settings.apiKey) {
+  if (!event || !apiKey()) {
     render();
     return;
   }
   const token = loadToken;
-  const { apiKey } = state.settings;
+  const key = apiKey();
 
   try {
-    const matches = await fetchEventMatches(event.key, apiKey);
+    const matches = await fetchEventMatches(event.key, key);
     if (token !== loadToken) return; // settings changed while we waited
     state.quals = normalizeQuals(matches);
     state.updatedAt = new Date();
@@ -198,7 +209,7 @@ async function refresh() {
   // Team nicknames are a nicety; fetch once per event and carry on without them.
   if (state.nicknamesFor !== event.key && !state.error) {
     try {
-      const teams = await fetchEventTeams(event.key, apiKey);
+      const teams = await fetchEventTeams(event.key, key);
       if (token !== loadToken) return;
       state.nicknames = Object.fromEntries(teams.map((t) => [t.key, t.nickname ?? '']));
       state.nicknamesFor = event.key;
@@ -227,7 +238,7 @@ async function loadAll({ quiet = false } = {}) {
     render();
   }
 
-  if (state.settings.apiKey) {
+  if (apiKey()) {
     await loadEvents();
     if (token !== loadToken) return;
     fillEventSelect();
@@ -578,7 +589,7 @@ function ourScheduleSection(viewIndex) {
 }
 
 function mainContent() {
-  if (!state.settings.apiKey) {
+  if (!apiKey()) {
     return [
       notice(
         'One-time setup',
@@ -650,7 +661,7 @@ function render() {
   // Redraw the main area only when something changed, so a button the user is
   // about to press does not get replaced under their finger.
   const signature = JSON.stringify([
-    state.settings.apiKey ? 1 : 0,
+    apiKey() ? 1 : 0,
     state.settings.team,
     state.settings.view,
     state.event?.key,
@@ -687,6 +698,11 @@ function fillEventSelect() {
 
 function openSettings() {
   $('api-key').value = state.settings.apiKey;
+  $('api-key').required = !BUILT_IN_API_KEY;
+  $('api-key').placeholder = BUILT_IN_API_KEY ? 'Built in. Leave empty.' : '';
+  $('api-key-hint').hidden = Boolean(BUILT_IN_API_KEY);
+  $('api-key-built-in').hidden = !BUILT_IN_API_KEY;
+  $('share-hint-key').hidden = Boolean(BUILT_IN_API_KEY);
   $('team').value = state.settings.team;
   fillEventSelect();
   $('share-link').hidden = true;
@@ -746,7 +762,7 @@ function start() {
   $('copy-link').addEventListener('click', copyShareLink);
 
   const refreshIfVisible = () => {
-    if (document.hidden || state.loading || !state.settings.apiKey) return;
+    if (document.hidden || state.loading || !apiKey()) return;
     // If the event list never arrived (no signal at start-up), start over.
     if (state.events.length) refresh();
     else loadAll({ quiet: true });
@@ -755,7 +771,7 @@ function start() {
   document.addEventListener('visibilitychange', refreshIfVisible);
   window.addEventListener('online', refreshIfVisible);
 
-  if (state.settings.apiKey) loadAll();
+  if (apiKey()) loadAll();
   else {
     render();
     openSettings();
