@@ -91,3 +91,27 @@ test('effectiveApiKey falls back to the built-in key', async () => {
   assert.equal(effectiveApiKey({ apiKey: '' }, ''), '');
   assert.equal(effectiveApiKey({ apiKey: '' }), '');
 });
+
+test('FIRST sign-in: a saved pair wins, then the built-in pair, else none', async () => {
+  const { effectiveFirst } = await import('../public/js/settings.js');
+  const saved = { firstUsername: ' me ', firstKey: 'mine' };
+  assert.deepEqual(effectiveFirst(saved, 'built', 'in'), { username: 'me', key: 'mine' });
+  assert.deepEqual(effectiveFirst({ firstUsername: 'me', firstKey: '' }, 'built', 'in'), {
+    username: 'built',
+    key: 'in',
+  });
+  assert.equal(effectiveFirst(DEFAULT_SETTINGS, '', ''), null);
+  assert.equal(effectiveFirst(null, 'built', ''), null);
+});
+
+test('the scout link carries the FIRST sign-in', () => {
+  const link = buildShareLink('https://x.test/', {
+    ...DEFAULT_SETTINGS,
+    firstUsername: 'me',
+    firstKey: 'k1',
+    apiKey: 'k2',
+  });
+  assert.deepEqual(parseHash(new URL(link).hash), { firstUsername: 'me', firstKey: 'k1', apiKey: 'k2' });
+  // Half a pair is ignored.
+  assert.deepEqual(parseHash('#user=me'), {});
+});

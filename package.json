@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.js",
-    "test": "node --test"
+    "test": "node --test",
+    "check:first": "node scripts/check-first.js"
   },
   "engines": {
     "node": ">=20"
