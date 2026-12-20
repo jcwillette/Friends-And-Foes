@@ -80,6 +80,11 @@ in **Settings** is used on that device in place of the built-in one.
 To practise before an event, choose a past event in **Settings** and step
 through its matches.
 
+To see a match day in progress when no real event is on, choose **Demo event** in
+**Settings**. Its teams and matches are made up, it is always part-way through
+qualification, and one more match completes every 7 minutes. Adding `#event=demo`
+to the page address selects it too.
+
 ## Limits
 
 - "Now" can lag the field by a few minutes, because it depends on when TBA

@@ -76,6 +76,10 @@ test('buildShareLink leaves out defaults', () => {
   assert.equal(buildShareLink('https://example.test/', { ...DEFAULT_SETTINGS }), 'https://example.test/');
 });
 
+test('parseHash accepts the demo event', () => {
+  assert.deepEqual(parseHash('#event=demo'), { eventKey: 'demo' });
+});
+
 test('effectiveApiKey prefers the key saved on the device', async () => {
   const { effectiveApiKey } = await import('../public/js/settings.js');
   assert.equal(effectiveApiKey({ apiKey: ' mine ' }, 'built-in'), 'mine');
