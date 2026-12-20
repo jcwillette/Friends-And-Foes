@@ -1,15 +1,17 @@
 :root {
-  --forest: #1F4D36;
-  --navy: #1B2A4A;
-  --red: #C8102E;
-  --pale: #B5C7BB;
-  --mist: #D9E4DC;
-  --tint: #EEF3EF;
-  --sage: #6B7F72;
-  --charcoal: #222222;
-  --slate: #555555;
+  /* Outliers (FRC 5687) palette: gold sampled from the team logo, on black. */
+  --gold: #FFC80E;
+  --gold-soft: #FFF4CC;
+  --ink: #111111;
+  --red: #D0202A;
+  --blue: #1F5FBF;
+  --line: #CFCFCF;
+  --line-soft: #E6E6E6;
+  --wash: #F5F5F3;
+  --mid: #6B6B6B;
+  --slate: #4A4A4A;
   --white: #FFFFFF;
-  --font: Calibri, Carlito, sans-serif;
+  --font: Lato, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
 *,
@@ -21,7 +23,7 @@
 body {
   margin: 0;
   background: var(--white);
-  color: var(--charcoal);
+  color: var(--ink);
   font-family: var(--font);
   font-size: 17px;
   line-height: 1.4;
@@ -36,43 +38,81 @@ p {
 }
 
 a {
-  color: var(--navy);
+  color: var(--ink);
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 .page {
   max-width: 960px;
   margin: 0 auto;
-  padding: 20px 16px 40px;
+  padding: 12px 16px 40px;
 }
 
 /* Small capital labels */
 .kicker {
-  color: var(--navy);
+  color: var(--ink);
   font-size: 12px;
   font-weight: bold;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
-/* Header */
+/* Header: black band with the gold Outliers logo */
+.band {
+  background: var(--ink);
+  border-bottom: 4px solid var(--gold);
+}
+
 .masthead {
+  align-items: center;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
+  margin: 0 auto;
+  max-width: 960px;
+  padding: 12px 16px;
+}
+
+.logo {
+  flex: none;
+  height: 84px;
+  width: 84px;
+}
+
+.masthead-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.masthead .kicker {
+  color: var(--white);
 }
 
 h1 {
-  color: var(--forest);
-  font-size: 34px;
+  color: var(--gold);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.14em;
   line-height: 1.15;
-  margin-top: 4px;
+  margin-top: 2px;
+  text-transform: uppercase;
 }
 
 .event-line {
-  color: var(--navy);
+  color: var(--white);
   font-weight: bold;
   margin-top: 4px;
+}
+
+.masthead .btn {
+  background: transparent;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.band :focus-visible {
+  outline-color: var(--gold);
 }
 
 .status {
@@ -81,11 +121,11 @@ h1 {
   min-height: 20px;
   margin-top: 6px;
   padding-bottom: 12px;
-  border-bottom: 1.5px solid var(--forest);
+  border-bottom: 1.5px solid var(--line);
 }
 
 .status.is-problem {
-  color: var(--navy);
+  color: var(--ink);
   font-weight: bold;
 }
 
@@ -93,9 +133,9 @@ h1 {
 .btn {
   appearance: none;
   background: var(--white);
-  border: 1px solid var(--pale);
-  border-radius: 0;
-  color: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
   font-weight: bold;
@@ -104,19 +144,24 @@ h1 {
 }
 
 .btn:disabled {
-  color: var(--pale);
+  color: var(--line);
   cursor: default;
 }
 
-.btn-primary,
+.btn-primary {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
 .btn[aria-pressed="true"] {
-  background: var(--forest);
-  border-color: var(--forest);
-  color: var(--white);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--gold);
 }
 
 :focus-visible {
-  outline: 2px solid var(--navy);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -135,13 +180,13 @@ h1 {
 }
 
 .matchbar h2 {
-  color: var(--forest);
+  color: var(--ink);
   font-size: 30px;
   line-height: 1.15;
 }
 
 .matchbar .of {
-  color: var(--sage);
+  color: var(--mid);
   font-size: 18px;
   font-weight: normal;
 }
@@ -158,25 +203,27 @@ h1 {
 
 /* Our own match */
 .callout {
-  background: var(--forest);
-  color: var(--mist);
+  background: var(--ink);
+  border-left: 6px solid var(--gold);
+  color: var(--line-soft);
   margin-top: 16px;
   padding: 12px 16px;
 }
 
 .callout strong {
-  color: var(--white);
+  color: var(--gold);
 }
 
 /* Messages */
 .notice {
-  background: var(--tint);
+  background: var(--wash);
+  border-top: 4px solid var(--gold);
   margin-top: 20px;
   padding: 20px;
 }
 
 .notice h2 {
-  color: var(--forest);
+  color: var(--ink);
   font-size: 24px;
 }
 
@@ -200,6 +247,10 @@ h1 {
   padding-right: 8px;
 }
 
+.views .btn {
+  border-radius: 0;
+}
+
 .views .btn + .btn {
   border-left-width: 0;
 }
@@ -219,7 +270,8 @@ h1 {
 }
 
 .card {
-  background: var(--tint);
+  background: var(--wash);
+  border-top: 4px solid var(--gold);
   padding: 20px;
 }
 
@@ -229,7 +281,7 @@ h1 {
 }
 
 .pick-number {
-  color: var(--forest);
+  color: var(--ink);
   font-size: clamp(72px, 22vw, 120px);
   font-weight: bold;
   letter-spacing: -0.01em;
@@ -266,7 +318,7 @@ h1 {
 }
 
 .chip-blue {
-  background: var(--navy);
+  background: var(--blue);
 }
 
 .pick-why {
@@ -274,12 +326,12 @@ h1 {
 }
 
 .pick-flag {
-  color: var(--navy);
+  color: var(--ink);
   font-weight: bold;
 }
 
 .pick-none {
-  color: var(--forest);
+  color: var(--ink);
   font-size: 28px;
   font-weight: bold;
   line-height: 1.2;
@@ -287,13 +339,13 @@ h1 {
 }
 
 .others {
-  border-top: 1px solid var(--pale);
+  border-top: 1px solid var(--line);
   margin-top: 16px;
   padding-top: 12px;
 }
 
 .others-title {
-  color: var(--sage);
+  color: var(--mid);
   font-size: 12px;
   font-weight: bold;
   letter-spacing: 0.14em;
@@ -312,7 +364,7 @@ h1 {
 }
 
 .others b {
-  color: var(--forest);
+  color: var(--ink);
   font-size: 17px;
 }
 
@@ -322,8 +374,8 @@ h1 {
 }
 
 .section h2 {
-  border-bottom: 1px solid var(--pale);
-  color: var(--navy);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
   font-size: 13px;
   letter-spacing: 0.14em;
   padding-bottom: 4px;
@@ -346,25 +398,25 @@ table {
 
 th,
 td {
-  border-bottom: 1px solid var(--mist);
+  border-bottom: 1px solid var(--line-soft);
   padding: 8px 10px 8px 0;
   text-align: left;
   vertical-align: top;
 }
 
 th {
-  color: var(--sage);
+  color: var(--mid);
   font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 tr.is-current td {
-  background: var(--tint);
+  background: var(--gold-soft);
 }
 
 tr.is-current td:first-child {
-  border-left: 3px solid var(--forest);
+  border-left: 4px solid var(--gold);
   padding-left: 8px;
 }
 
@@ -372,25 +424,26 @@ tr.is-current td:first-child {
   appearance: none;
   background: none;
   border: 0;
-  color: var(--forest);
+  color: var(--ink);
   cursor: pointer;
   font: inherit;
   font-weight: bold;
   padding: 0;
   text-decoration: underline;
-  text-decoration-color: var(--pale);
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
 
 .tag {
-  color: var(--navy);
+  color: var(--ink);
   font-size: 13px;
   font-weight: bold;
   white-space: nowrap;
 }
 
 .muted {
-  color: var(--sage);
+  color: var(--mid);
 }
 
 .hint {
@@ -401,7 +454,26 @@ tr.is-current td:first-child {
 /* Phones */
 @media (max-width: 599px) {
   h1 {
-    font-size: 30px;
+    font-size: 20px;
+    letter-spacing: 0.1em;
+  }
+
+  .logo {
+    height: 60px;
+    width: 60px;
+  }
+
+  .masthead {
+    gap: 10px;
+  }
+
+  .event-line {
+    font-size: 14px;
+  }
+
+  .masthead .btn {
+    padding-left: 10px;
+    padding-right: 10px;
   }
 
   .matchbar h2 {
@@ -426,7 +498,7 @@ tr.is-current td:first-child {
 
 /* Footer */
 .footer {
-  border-top: 1px solid var(--pale);
+  border-top: 1px solid var(--line);
   color: var(--slate);
   font-size: 14px;
   margin-top: 40px;
@@ -435,9 +507,10 @@ tr.is-current td:first-child {
 
 /* Settings dialog */
 dialog {
-  border: 1px solid var(--pale);
+  border: 0;
+  border-top: 6px solid var(--gold);
   border-radius: 0;
-  color: var(--charcoal);
+  color: var(--ink);
   max-height: calc(100vh - 32px);
   max-width: 480px;
   overflow-y: auto;
@@ -446,21 +519,21 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgba(27, 42, 74, 0.45);
+  background: rgba(17, 17, 17, 0.6);
 }
 
 dialog h2 {
-  color: var(--forest);
+  color: var(--ink);
   font-size: 26px;
 }
 
 dialog h3 {
-  color: var(--navy);
+  color: var(--ink);
   font-size: 17px;
 }
 
 dialog label {
-  color: var(--navy);
+  color: var(--ink);
   display: block;
   font-weight: bold;
   margin-top: 16px;
@@ -469,9 +542,9 @@ dialog label {
 dialog input,
 dialog select {
   background: var(--white);
-  border: 1px solid var(--pale);
+  border: 1px solid var(--line);
   border-radius: 0;
-  color: var(--charcoal);
+  color: var(--ink);
   font: inherit;
   margin-top: 4px;
   min-height: 44px;
@@ -490,7 +563,7 @@ dialog .hint {
 }
 
 .share {
-  border-top: 1px solid var(--pale);
+  border-top: 1px solid var(--line);
   margin-top: 24px;
   padding-top: 16px;
 }

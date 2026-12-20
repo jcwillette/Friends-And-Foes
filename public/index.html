@@ -5,21 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Friends and foes · FRC scouting</title>
     <meta name="description" content="Tells FRC scouts which robots to watch in the current match: future alliance partners and future opponents.">
-    <meta name="theme-color" content="#1F4D36">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231F4D36'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23fff'/%3E%3C/svg%3E">
+    <meta name="theme-color" content="#111111">
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/styles.css">
   </head>
   <body>
-    <div class="page">
+    <div class="band">
       <header class="masthead">
-        <div>
+        <img class="logo" src="img/outliers-logo.png" alt="Outliers logo" width="84" height="84">
+        <div class="masthead-text">
           <p class="kicker" id="kicker">FRC 5687 · Scouting</p>
           <h1>Friends and foes</h1>
           <p class="event-line" id="event-line"></p>
         </div>
         <button type="button" class="btn" id="open-settings">Settings</button>
       </header>
+    </div>
 
+    <div class="page">
       <p class="status" id="status" role="status"></p>
 
       <main id="app"></main>
