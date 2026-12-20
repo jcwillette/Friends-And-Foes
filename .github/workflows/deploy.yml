@@ -35,6 +35,21 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      # Builds the API key into the published page, so nobody has to paste it.
+      # The key comes from the repository secret TBA_API_KEY and is not stored
+      # in the repository. With no secret, the page asks for a key in Settings.
+      - name: Build in the API key
+        env:
+          TBA_API_KEY: ${{ secrets.TBA_API_KEY }}
+        run: |
+          node -e '
+            const key = (process.env.TBA_API_KEY ?? "").trim();
+            if (!key) console.log("::warning::No TBA_API_KEY secret is set. The page will ask for a key.");
+            require("fs").writeFileSync(
+              "public/js/config.js",
+              `export const BUILT_IN_API_KEY = ${JSON.stringify(key)};\n`,
+            );
+          '
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

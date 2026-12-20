@@ -16,6 +16,11 @@ export function cleanTeam(value) {
   return digits || DEFAULT_TEAM;
 }
 
+/** The key to use: one saved on this device wins, otherwise the one built into the page. */
+export function effectiveApiKey(settings, builtInKey = '') {
+  return settings?.apiKey?.trim() || String(builtInKey ?? '').trim();
+}
+
 export function loadSettings(storage = globalThis.localStorage) {
   try {
     const saved = JSON.parse(storage.getItem(STORAGE_KEY) ?? '{}');
