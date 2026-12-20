@@ -1,7 +1,7 @@
 // Page wiring: loads data from The Blue Alliance and draws the screen.
 // The decisions about who to watch live in schedule.js.
 
-import { DEMO_EVENT_KEY, DEMO_EVENT_NAME, demoEvent, demoMatches, demoTeams } from './demo.js';
+import { DEMO_EVENT_KEY, DEMO_EVENT_NAME, demoEvent, demoMatches, demoTeams, demoXp } from './demo.js';
 import { localDate, pickEvent, sortEvents } from './events.js';
 import {
   assignPicks,
@@ -27,10 +27,12 @@ import {
   saveSettings,
 } from './settings.js';
 import * as tba from './tba.js';
+import { fetchEventXp, formatXp, isXpFile, ordinal, teamXp } from './xp.js';
 
 const POLL_MS = 30_000; // Kind to both data sources; TBA caches answers for about a minute anyway.
 const COMING_UP_COUNT = 6;
 const CACHE_KEY = 'friends-and-foes.cache';
+const XP_CHECK_MS = 5 * 60_000; // The ratings file changes only when the page is republished.
 
 const state = {
   settings: loadSettings(),
@@ -39,6 +41,9 @@ const state = {
   quals: [], // qualification matches of that event
   nicknames: {}, // team key -> nickname
   nicknamesFor: null, // event key the nicknames belong to
+  xp: null, // match13 ratings for the event on screen (see xp.js), or null
+  xpFor: null, // event key the ratings were last looked up for
+  xpCheckedAt: 0, // when they were last looked up
   updatedAt: null, // when the schedule was last fetched
   error: null, // message from the last failed fetch
   source: null, // 'first' or 'tba': where the schedule on screen came from
@@ -135,6 +140,7 @@ function writeCache() {
         eventKey: state.event?.key ?? null,
         quals: state.quals,
         nicknames: state.nicknames,
+        xp: state.xp,
         savedAt: state.updatedAt?.getTime() ?? null,
       }),
     );
@@ -187,6 +193,8 @@ function loadDemo() {
   state.quals = normalizeQuals(demoMatches(team));
   state.nicknames = Object.fromEntries(demoTeams(team).map((t) => [t.key, t.nickname]));
   state.nicknamesFor = DEMO_EVENT_KEY;
+  state.xp = demoXp(team);
+  state.xpFor = DEMO_EVENT_KEY;
   state.updatedAt = new Date();
   state.error = null;
   if (state.selected != null && state.selected >= state.quals.length) state.selected = null;
@@ -225,6 +233,7 @@ async function refresh() {
         state.quals = cache.quals;
         state.nicknames = cache.nicknames ?? {};
         state.nicknamesFor = event.key;
+        if (isXpFile(cache.xp) && cache.xp.eventKey === event.key) state.xp = cache.xp;
         state.updatedAt = cache.savedAt ? new Date(cache.savedAt) : null;
       }
     }
@@ -245,6 +254,17 @@ async function refresh() {
     }
   }
 
+  // match13 ratings are a nicety too. They come from a file published beside
+  // the page, so look now and then rather than on every check.
+  if (state.xpFor !== event.key || Date.now() - state.xpCheckedAt > XP_CHECK_MS) {
+    const xp = await fetchEventXp(event.key);
+    if (token !== loadToken) return;
+    // Keep ratings already on screen if this look-up failed (venue internet).
+    if (xp || state.xpFor !== event.key) state.xp = xp ?? (state.xp?.eventKey === event.key ? state.xp : null);
+    state.xpFor = event.key;
+    state.xpCheckedAt = Date.now();
+  }
+
   if (!state.error) writeCache();
   if (state.selected != null && state.selected >= state.quals.length) state.selected = null;
   render();
@@ -259,6 +279,9 @@ async function loadAll({ quiet = false } = {}) {
     state.quals = [];
     state.nicknames = {};
     state.nicknamesFor = null;
+    state.xp = null;
+    state.xpFor = null;
+    state.xpCheckedAt = 0;
     state.updatedAt = null;
     state.selected = null;
     state.error = null;
@@ -311,6 +334,35 @@ function renderStatus() {
   } else {
     status.textContent = '';
   }
+}
+
+/** Says in the footer where the ratings come from and how old they are. */
+function renderXpNote() {
+  const note = $('xp-note');
+  const fetched = state.xp?.fetchedAt ? new Date(state.xp.fetchedAt) : null;
+  note.hidden = !state.xp;
+  if (!state.xp) return;
+  const age = state.event?.key === DEMO_EVENT_KEY
+    ? 'Made up for the demo event.'
+    : fetched && !Number.isNaN(fetched.getTime())
+      ? `Last refreshed ${matchTime(fetched.getTime() / 1000)}.`
+      : '';
+  $('xp-age').textContent = age;
+}
+
+/** The match13 rating of the robot to watch, or nothing when there is none. */
+function xpLine(team) {
+  const xp = teamXp(state.xp, team);
+  if (!xp) return null;
+  const details = [`${ordinal(xp.rank)} of ${state.xp.teamCount} here`];
+  if (xp.auto != null) details.push(`auto ${formatXp(xp.auto)}`);
+  if (xp.teleop != null) details.push(`teleop ${formatXp(xp.teleop)}`);
+  return el(
+    'p',
+    { class: 'pick-xp' },
+    el('span', { class: 'pick-xp-value' }, formatXp(xp.xp)),
+    el('span', { class: 'meta' }, ` xP · ${details.join(' · ')}`),
+  );
 }
 
 function notice(title, ...body) {
@@ -484,6 +536,7 @@ function scoutCard(role, list, picks, viewIndex) {
   card.append(
     el('p', { class: 'pick-number' }, teamNumber(pick.team)),
     nickname(pick.team) ? el('p', { class: 'pick-name' }, nickname(pick.team)) : null,
+    xpLine(pick.team),
     el(
       'p',
       { class: 'pick-where' },
@@ -516,6 +569,7 @@ function scoutCard(role, list, picks, viewIndex) {
               {},
               el('b', {}, teamNumber(entry.team)),
               ` · ${sideName(entry.side)} ${entry.station} · ${words.noun.toLowerCase()} in Q${entry.match.number}`,
+              teamXp(state.xp, entry.team) ? ` · xP ${formatXp(teamXp(state.xp, entry.team).xp)}` : '',
               entry.lastLook ? ' · last look' : '',
               otherPick && entry.team === otherPick.team ? ` · the ${words.other} has it` : '',
             ),
@@ -688,6 +742,7 @@ function mainContent() {
 function render() {
   renderHeader();
   renderStatus();
+  renderXpNote();
 
   // Redraw the main area only when something changed, so a button the user is
   // about to press does not get replaced under their finger.
@@ -698,6 +753,8 @@ function render() {
     state.event?.key,
     state.quals,
     state.nicknamesFor,
+    state.xp?.eventKey,
+    state.xp?.fetchedAt,
     state.selected,
     state.loading,
     Boolean(state.error),

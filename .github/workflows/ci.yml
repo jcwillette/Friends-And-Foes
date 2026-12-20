@@ -31,3 +31,17 @@ jobs:
           FIRST_API_USERNAME: ${{ secrets.FIRST_API_USERNAME }}
           FIRST_API_KEY: ${{ secrets.FIRST_API_KEY }}
         run: npm run check:first
+
+  # Makes real requests to match13 with the repository's key, to confirm the
+  # team ratings can be fetched. Skipped (with a note) when the secret is not set.
+  match13-api:
+    name: Live check of the match13 API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - env:
+          MATCH13_API_KEY: ${{ secrets.MATCH13_API_KEY }}
+        run: npm run fetch:xp

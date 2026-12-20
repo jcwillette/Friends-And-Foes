@@ -6,6 +6,7 @@
 
 import { localDate } from './events.js';
 import { teamKey } from './schedule.js';
+import { toXpFile } from './xp.js';
 
 export const DEMO_EVENT_KEY = 'demo';
 export const DEMO_EVENT_NAME = 'Demo event (made-up teams and matches)';
@@ -60,6 +61,20 @@ export function demoTeams(team) {
     if (key !== us) teams.push({ key, nickname: NICKNAMES[teams.length] });
   }
   return teams;
+}
+
+/** Made-up match13 ratings for the demo teams, in the shape of a ratings file (see xp.js). */
+export function demoXp(team) {
+  const random = randomSource(13);
+  const numbers = [String(team), ...demoTeams(team).map((t) => t.key.replace(/^frc/, ''))];
+  const answer = {
+    teams: numbers.map((teamNumber) => {
+      const xAuto = 5 + random() * 25;
+      const xTele = 15 + random() * 85;
+      return { teamNumber, xAuto, xTele, xEnd: 0, xpEnd: xAuto + xTele };
+    }),
+  };
+  return toXpFile(DEMO_EVENT_KEY, answer, new Date(0));
 }
 
 export function demoEvent(now = new Date()) {
