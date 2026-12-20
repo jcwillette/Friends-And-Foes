@@ -75,3 +75,7 @@ test('buildShareLink leaves out defaults', () => {
   assert.equal(link, 'https://example.test/#key=abc');
   assert.equal(buildShareLink('https://example.test/', { ...DEFAULT_SETTINGS }), 'https://example.test/');
 });
+
+test('parseHash accepts the demo event', () => {
+  assert.deepEqual(parseHash('#event=demo'), { eventKey: 'demo' });
+});

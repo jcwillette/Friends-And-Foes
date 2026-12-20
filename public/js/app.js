@@ -1,6 +1,7 @@
 // Page wiring: loads data from The Blue Alliance and draws the screen.
 // The decisions about who to watch live in schedule.js.
 
+import { DEMO_EVENT_KEY, DEMO_EVENT_NAME, demoEvent, demoMatches, demoTeams } from './demo.js';
 import { localDate, pickEvent, sortEvents } from './events.js';
 import {
   assignPicks,
@@ -115,6 +116,7 @@ function writeCache() {
 
 function chooseEvent() {
   const wanted = state.settings.eventKey;
+  if (wanted === DEMO_EVENT_KEY) return demoEvent();
   if (wanted !== 'auto') {
     return (
       state.events.find((e) => e.key === wanted) ?? {
@@ -148,8 +150,24 @@ async function loadEvents() {
   state.event = chooseEvent();
 }
 
+/** Fill in the made-up event. It needs no network, so it cannot fail. */
+function loadDemo() {
+  const { team } = state.settings;
+  state.quals = normalizeQuals(demoMatches(team));
+  state.nicknames = Object.fromEntries(demoTeams(team).map((t) => [t.key, t.nickname]));
+  state.nicknamesFor = DEMO_EVENT_KEY;
+  state.updatedAt = new Date();
+  state.error = null;
+  if (state.selected != null && state.selected >= state.quals.length) state.selected = null;
+  render();
+}
+
 async function refresh() {
   const event = state.event;
+  if (event?.key === DEMO_EVENT_KEY) {
+    loadDemo();
+    return;
+  }
   if (!event || !state.settings.apiKey) {
     render();
     return;
@@ -652,12 +670,15 @@ function render() {
 
 function fillEventSelect() {
   const select = $('event');
-  const options = [el('option', { value: 'auto' }, 'Automatic (current or next event)')];
+  const options = [
+    el('option', { value: 'auto' }, 'Automatic (current or next event)'),
+    el('option', { value: DEMO_EVENT_KEY }, DEMO_EVENT_NAME),
+  ];
   for (const event of [...state.events].reverse()) {
     options.push(el('option', { value: event.key }, `${event.start_date} · ${event.name}`));
   }
   const wanted = state.settings.eventKey;
-  if (wanted !== 'auto' && !state.events.some((e) => e.key === wanted)) {
+  if (wanted !== 'auto' && wanted !== DEMO_EVENT_KEY && !state.events.some((e) => e.key === wanted)) {
     options.push(el('option', { value: wanted }, wanted));
   }
   select.replaceChildren(...options);
