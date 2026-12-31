@@ -387,6 +387,10 @@ h1 {
   margin-top: 12px;
 }
 
+.pick-xp + .pick-epa {
+  margin-top: 0;
+}
+
 .pick-xp-value {
   font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;

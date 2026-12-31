@@ -1,7 +1,8 @@
 // Page wiring: loads data from The Blue Alliance and draws the screen.
 // The decisions about who to watch live in schedule.js.
 
-import { DEMO_EVENT_KEY, DEMO_EVENT_NAME, demoEvent, demoMatches, demoTeams, demoXp } from './demo.js';
+import { DEMO_EVENT_KEY, DEMO_EVENT_NAME, demoEpa, demoEvent, demoMatches, demoTeams, demoXp } from './demo.js';
+import { fetchEventEpa, isEpaFile, teamEpa } from './epa.js';
 import { localDate, pickEvent, sortEvents } from './events.js';
 import {
   assignPicks,
@@ -33,6 +34,7 @@ const POLL_MS = 30_000; // Kind to both data sources; TBA caches answers for abo
 const COMING_UP_COUNT = 6;
 const CACHE_KEY = 'friends-and-foes.cache';
 const XP_CHECK_MS = 5 * 60_000; // The ratings file changes only when the page is republished.
+const EPA_CHECK_MS = 2 * 60_000; // EPA moves after each match; one small request covers the whole event.
 
 const state = {
   settings: loadSettings(),
@@ -44,6 +46,9 @@ const state = {
   xp: null, // match13 ratings for the event on screen (see xp.js), or null
   xpFor: null, // event key the ratings were last looked up for
   xpCheckedAt: 0, // when they were last looked up
+  epa: null, // Statbotics ratings for the event on screen (see epa.js), or null
+  epaFor: null, // event key those were last looked up for
+  epaCheckedAt: 0, // when they were last looked up
   updatedAt: null, // when the schedule was last fetched
   error: null, // message from the last failed fetch
   source: null, // 'first' or 'tba': where the schedule on screen came from
@@ -141,6 +146,7 @@ function writeCache() {
         quals: state.quals,
         nicknames: state.nicknames,
         xp: state.xp,
+        epa: state.epa,
         savedAt: state.updatedAt?.getTime() ?? null,
       }),
     );
@@ -195,6 +201,8 @@ function loadDemo() {
   state.nicknamesFor = DEMO_EVENT_KEY;
   state.xp = demoXp(team);
   state.xpFor = DEMO_EVENT_KEY;
+  state.epa = demoEpa(team);
+  state.epaFor = DEMO_EVENT_KEY;
   state.updatedAt = new Date();
   state.error = null;
   if (state.selected != null && state.selected >= state.quals.length) state.selected = null;
@@ -234,6 +242,7 @@ async function refresh() {
         state.nicknames = cache.nicknames ?? {};
         state.nicknamesFor = event.key;
         if (isXpFile(cache.xp) && cache.xp.eventKey === event.key) state.xp = cache.xp;
+        if (isEpaFile(cache.epa) && cache.epa.eventKey === event.key) state.epa = cache.epa;
         state.updatedAt = cache.savedAt ? new Date(cache.savedAt) : null;
       }
     }
@@ -265,6 +274,21 @@ async function refresh() {
     state.xpCheckedAt = Date.now();
   }
 
+  // So is EPA. It comes straight from the Statbotics mirror, which asks apps
+  // to go easy on it, so look every couple of minutes rather than every check.
+  if (state.epaFor !== event.key || Date.now() - state.epaCheckedAt > EPA_CHECK_MS) {
+    if (state.epaFor !== event.key) {
+      const cache = readCache();
+      state.epa = cache?.eventKey === event.key && isEpaFile(cache.epa) && cache.epa.eventKey === event.key ? cache.epa : null;
+    }
+    const epa = await fetchEventEpa(event.key);
+    if (token !== loadToken) return;
+    // Keep ratings already on screen if this look-up failed (venue internet).
+    if (epa) state.epa = epa;
+    state.epaFor = event.key;
+    state.epaCheckedAt = Date.now();
+  }
+
   if (!state.error) writeCache();
   if (state.selected != null && state.selected >= state.quals.length) state.selected = null;
   render();
@@ -282,6 +306,9 @@ async function loadAll({ quiet = false } = {}) {
     state.xp = null;
     state.xpFor = null;
     state.xpCheckedAt = 0;
+    state.epa = null;
+    state.epaFor = null;
+    state.epaCheckedAt = 0;
     state.updatedAt = null;
     state.selected = null;
     state.error = null;
@@ -350,6 +377,19 @@ function renderXpNote() {
   $('xp-age').textContent = age;
 }
 
+/** The same for EPA. */
+function renderEpaNote() {
+  const note = $('epa-note');
+  const fetched = state.epa?.fetchedAt ? new Date(state.epa.fetchedAt) : null;
+  note.hidden = !state.epa;
+  if (!state.epa) return;
+  $('epa-age').textContent = state.event?.key === DEMO_EVENT_KEY
+    ? 'Made up for the demo event.'
+    : fetched && !Number.isNaN(fetched.getTime())
+      ? `Last refreshed ${matchTime(fetched.getTime() / 1000)}.`
+      : '';
+}
+
 /** The match13 rating of the robot to watch, or nothing when there is none. */
 function xpLine(team) {
   const xp = teamXp(state.xp, team);
@@ -362,6 +402,21 @@ function xpLine(team) {
     { class: 'pick-xp' },
     el('span', { class: 'pick-xp-value' }, formatXp(xp.xp)),
     el('span', { class: 'meta' }, ` xP · ${details.join(' · ')}`),
+  );
+}
+
+/** The Statbotics rating of the robot to watch, or nothing when there is none. */
+function epaLine(team) {
+  const epa = teamEpa(state.epa, team);
+  if (!epa) return null;
+  const details = [`${ordinal(epa.rank)} of ${state.epa.teamCount} here`];
+  if (epa.auto != null) details.push(`auto ${formatXp(epa.auto)}`);
+  if (epa.teleop != null) details.push(`teleop ${formatXp(epa.teleop)}`);
+  return el(
+    'p',
+    { class: 'pick-xp pick-epa' },
+    el('span', { class: 'pick-xp-value' }, formatXp(epa.epa)),
+    el('span', { class: 'meta' }, ` EPA · ${details.join(' · ')}`),
   );
 }
 
@@ -537,6 +592,7 @@ function scoutCard(role, list, picks, viewIndex) {
     el('p', { class: 'pick-number' }, teamNumber(pick.team)),
     nickname(pick.team) ? el('p', { class: 'pick-name' }, nickname(pick.team)) : null,
     xpLine(pick.team),
+    epaLine(pick.team),
     el(
       'p',
       { class: 'pick-where' },
@@ -570,6 +626,7 @@ function scoutCard(role, list, picks, viewIndex) {
               el('b', {}, teamNumber(entry.team)),
               ` · ${sideName(entry.side)} ${entry.station} · ${words.noun.toLowerCase()} in Q${entry.match.number}`,
               teamXp(state.xp, entry.team) ? ` · xP ${formatXp(teamXp(state.xp, entry.team).xp)}` : '',
+              teamEpa(state.epa, entry.team) ? ` · EPA ${formatXp(teamEpa(state.epa, entry.team).epa)}` : '',
               entry.lastLook ? ' · last look' : '',
               otherPick && entry.team === otherPick.team ? ` · the ${words.other} has it` : '',
             ),
@@ -743,6 +800,7 @@ function render() {
   renderHeader();
   renderStatus();
   renderXpNote();
+  renderEpaNote();
 
   // Redraw the main area only when something changed, so a button the user is
   // about to press does not get replaced under their finger.
@@ -755,6 +813,8 @@ function render() {
     state.nicknamesFor,
     state.xp?.eventKey,
     state.xp?.fetchedAt,
+    state.epa?.eventKey,
+    state.epa?.fetchedAt,
     state.selected,
     state.loading,
     Boolean(state.error),
