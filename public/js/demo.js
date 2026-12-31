@@ -6,6 +6,7 @@
 
 import { localDate } from './events.js';
 import { teamKey } from './schedule.js';
+import { toEpaFile } from './epa.js';
 import { toXpFile } from './xp.js';
 
 export const DEMO_EVENT_KEY = 'demo';
@@ -132,4 +133,27 @@ export function demoMatches(team, nowMs = Date.now()) {
       },
     };
   });
+}
+
+/**
+ * Made-up Statbotics ratings for the demo teams, in the shape the page keeps
+ * (see epa.js). They follow the made-up xP loosely, as the two real ratings do.
+ */
+export function demoEpa(team) {
+  const random = randomSource(6238);
+  const near = (value) => value * (0.85 + random() * 0.3);
+  const answer = Object.entries(demoXp(team).teams).map(([number, xp]) => {
+    const auto = near(xp.auto);
+    const teleop = near(xp.teleop);
+    const endgame = random() * 15;
+    return {
+      team: Number(number),
+      event: DEMO_EVENT_KEY,
+      epa: {
+        total_points: auto + teleop + endgame,
+        breakdown: { auto_points: auto, teleop_points: teleop, endgame_points: endgame },
+      },
+    };
+  });
+  return toEpaFile(DEMO_EVENT_KEY, answer, new Date(0));
 }

@@ -37,6 +37,15 @@ Beside each robot to watch, the page shows the team's **xP**, its rating from
 the teams at the event, and the autonomous and teleop parts. See
 [Team ratings](#4-team-ratings-from-match13-optional) below.
 
+Under it is the team's **EPA** (Expected Points Added), its rating from
+Statbotics, shown the same way. The original site, statbotics.io, has been down
+or showing errors since summer 2026, so the page reads the
+[copy that FRC Team 6238 runs](https://statbotics.popcornpenguins.com/). That
+copy's [API](https://statbotics.popcornpenguins.com/docs/api) is free and needs
+no key, so there is nothing to set up. The page asks it for the whole event in
+one request, about every 2 minutes, and keeps the last answer for when the
+venue's internet drops.
+
 The page also lists the picks for the next six matches and 5687's full
 schedule. Previous and Next step through matches by hand, which is useful when
 results are slow to post.
@@ -179,6 +188,7 @@ committed), so they show up under `npm start`; pull requests run it too.
 | `scripts/check-first.js` | Live check of a FIRST username and key |
 | `public/js/xp.js` | Reads the published match13 ratings |
 | `scripts/fetch-xp.js` | Fetches the ratings from match13 when the page is published |
+| `public/js/epa.js` | Fetches EPA from the Statbotics mirror |
 | `public/js/settings.js` | Saved settings and the scout link |
 | `public/js/app.js` | Draws the screen and refreshes the data |
 | `tests/` | Unit tests for the logic above |
